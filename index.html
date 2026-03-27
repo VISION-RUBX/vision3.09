@@ -1,0 +1,512 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Play, Pause, SkipBack, SkipForward, Upload, Menu, X, Info, Music, FolderUp } from 'lucide-react';
+
+
+// --- GAME DATA ---
+const GAMES = [
+ {
+   id: 1,
+   title: 'Basketball Stars',
+   genre: 'Sports / 2-Player',
+   desc: 'Dribble, shoot, and score in this fast-paced 1v1 and 2-player basketball showdown!',
+   img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5tEP6cxnLOsCVatLS4CuLqYofjvUFUXnmRw&s',
+   video: 'https://media.w3.org/2010/05/bunny/trailer.mp4',
+   url: 'https://vision-rubx.github.io/BASKETBALL_STARS/'
+ },
+ {
+   id: 2,
+   title: 'Moto X3M',
+   genre: 'Racing / Action',
+   desc: 'Grab your dirt bike, brave challenging obstacle courses, and pull off sick stunts!',
+   img: 'https://img.gamedistribution.com/f9c8d5d41512401f8d43494e1d1f618d-512x512.jpeg',
+   video: 'https://media.w3.org/2010/05/bunny/trailer.mp4',
+   url: 'https://html5.gamedistribution.com/f9c8d5d41512401f8d43494e1d1f618d/'
+ },
+ {
+   id: 3,
+   title: '2048 Blocks',
+   genre: 'Puzzle / Logic',
+   desc: 'A brain-teasing puzzle game! Merge blocks with the same numbers to reach 2048.',
+   img: 'https://img.gamedistribution.com/b281fbfce16541628172b0c34da83995-512x512.jpeg',
+   video: 'https://media.w3.org/2010/05/bunny/movie.mp4',
+   url: 'https://html5.gamedistribution.com/b281fbfce16541628172b0c34da83995/'
+ },
+ {
+   id: 4,
+   title: 'Soccer Physics',
+   genre: 'Sports / Casual',
+   desc: 'Hilarious, unpredictable 1-button soccer! Kick your way to victory.',
+   img: 'https://img.gamedistribution.com/138e0789ce0c4e78a2e1db5c1d32ba81-512x512.jpeg',
+   video: 'https://media.w3.org/2010/05/video/movie_300.mp4',
+   url: 'https://html5.gamedistribution.com/138e0789ce0c4e78a2e1db5c1d32ba81/'
+ }
+];
+
+
+// --- COMPONENTS ---
+
+
+const GameCard = ({ game, onClick }) => {
+ const videoRef = useRef(null);
+
+
+ const handleMouseEnter = () => {
+   if (videoRef.current) {
+     videoRef.current.play().catch(e => console.warn("Autoplay prevented or missing source", e));
+   }
+ };
+
+
+ const handleMouseLeave = () => {
+   if (videoRef.current) {
+     videoRef.current.pause();
+     videoRef.current.currentTime = 0;
+   }
+ };
+
+
+ return (
+   <div
+     className="group bg-[#0a0a0a] border border-[#333] hover:border-white rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_15px_30px_rgba(255,255,255,0.1)] hover:bg-[#111] flex flex-col relative z-10"
+     onClick={() => onClick(game.url)}
+     onMouseEnter={handleMouseEnter}
+     onMouseLeave={handleMouseLeave}
+   >
+     <div className="relative w-full aspect-video bg-black border-b border-[#333] group-hover:border-white transition-colors overflow-hidden">
+       <img
+         src={game.img}
+         alt={game.title}
+         className="absolute inset-0 w-full h-full object-cover z-10 group-hover:opacity-0 transition-opacity duration-300"
+       />
+       <video
+         ref={videoRef}
+         src={game.video}
+         muted
+         loop
+         playsInline
+         onError={(e) => console.warn(`Video failed to load: ${game.video}`)}
+         className="absolute inset-0 w-full h-full object-cover z-0"
+       />
+     </div>
+    
+     <div className="relative h-20 flex items-center justify-center px-4 font-sans text-center">
+       {/* Titles (visible by default, hides on hover) */}
+       <div className="absolute w-full px-4 group-hover:opacity-0 group-hover:-translate-y-2 transition-all duration-300">
+         <h2 className="text-lg text-white font-medium tracking-wide truncate m-0 mb-1">{game.title}</h2>
+         <p className="text-[11px] text-[#888] uppercase tracking-[1.5px] m-0">{game.genre}</p>
+       </div>
+      
+       {/* Description (hidden by default, shows on hover) */}
+       <div className="absolute w-full px-5 text-[12px] text-[#ccc] leading-relaxed opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 pointer-events-none">
+         {game.desc}
+       </div>
+     </div>
+   </div>
+ );
+};
+
+
+export default function App() {
+ const [activeGameUrl, setActiveGameUrl] = useState(null);
+ const [showUpdates, setShowUpdates] = useState(false);
+ const [showMusicMenu, setShowMusicMenu] = useState(false);
+ const [isGameMenuExpanded, setIsGameMenuExpanded] = useState(false);
+  // Audio State
+ const audioRef = useRef(null);
+ const [isPlaying, setIsPlaying] = useState(false);
+ const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
+  // GITHUB COMPATIBILITY: On GitHub Pages, the base path is often repository-specific.
+ // Using relative paths like "./filename.mp4" ensures it works whether hosted at a custom domain or username.github.io/repo/
+ const [tracks, setTracks] = useState([
+   {
+     title: "Shining Angel",
+     artist: "VISION",
+     src: "https://rr2---sn-5uaeznls.googlevideo.com/videoplayback?expire=1774594266&ei=etTFabeXMe60kucPxaW8wAw&ip=43.166.176.104&id=o-AFEQhTmSiUfHUKGuqynOqMQUQHbnyxn2XVj5SBGcEkHF&itag=18&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&rms=au%2Cau&gcr=us&siu=1&bui=AUUZDGI5WqsUI-9_JlvMAigwT9ixVIRHeFdvR8RWG6nBenh1KReTjik8oiAwPLz4IV61FJux0g&vprv=1&svpuc=1&mime=video%2Fmp4&ns=STq_cBCaFa2gaKo23yEXIbsT&rqh=1&cnr=14&ratebypass=yes&dur=155.039&lmt=1766223968507455&lmw=1&fexp=51565115,51565682,51791334&c=TVHTML5&sefc=1&txp=2318224&n=ZUM9PAQdBJwE7w&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cgcr%2Csiu%2Cbui%2Cvprv%2Csvpuc%2Cmime%2Cns%2Crqh%2Ccnr%2Cratebypass%2Cdur%2Clmt&sig=AHEqNM4wRgIhANhN2IYhReUfFuNI3coSLKFXeZ6wSjR6UBLDFIn8uAXtAiEAyj0uFRMlSCobfDnWNChXZAZwR2AtJ0qeabu9c7H2Nxc%3D&redirect_counter=1&rm=sn-vgqes77s&rrc=104&req_id=323d6ba70beaa3ee&cms_redirect=yes&cmsv=e&cps=117&ipbypass=yes&met=1774572688,&mh=FS&mip=155.117.189.92&mm=31&mn=sn-5uaeznls&ms=au&mt=1774572084&mv=m&mvi=2&pl=24&lsparams=cps,ipbypass,met,mh,mip,mm,mn,ms,mv,mvi,pl,rms&lsig=APaTxxMwRQIgB4V2oxgTXQsVsMwSG39VeMVGpp2nmnzzR12ETrk3mp4CIQDpZI9NHwD8-NCT34CSIJ5uQJ1rO8xOU_YlhqDM6lC0ZQ%3D%3D"
+   },
+   { title: "8-Bit Arcade", artist: "Retro", src: "https://upload.wikimedia.org/wikipedia/commons/5/5b/Retro_Platforming_-_David_Fesliyan.mp3" },
+   { title: "Synthwave Drive", artist: "Neon", src: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Wowa_-_Pimp_my_Coin.mp3" }
+ ]);
+  const canvasRef = useRef(null);
+
+
+ // Background Particles Logic
+ useEffect(() => {
+   const canvas = canvasRef.current;
+   if (!canvas) return;
+  
+   const ctx = canvas.getContext('2d');
+   let animationFrameId;
+   let particlesArray = [];
+  
+   const mouse = { x: null, y: null, radius: 150 };
+
+
+   const handleMouseMove = (e) => {
+     mouse.x = e.clientX;
+     mouse.y = e.clientY;
+   };
+  
+   const handleMouseOut = () => {
+     mouse.x = undefined;
+     mouse.y = undefined;
+   };
+
+
+   window.addEventListener('mousemove', handleMouseMove);
+   window.addEventListener('mouseout', handleMouseOut);
+
+
+   class Particle {
+     constructor(x, y, directionX, directionY, size, color) {
+       this.x = x;
+       this.y = y;
+       this.directionX = directionX;
+       this.directionY = directionY;
+       this.size = size;
+       this.color = color;
+     }
+     draw() {
+       ctx.beginPath();
+       ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+       ctx.fillStyle = this.color;
+       ctx.fill();
+     }
+     update() {
+       if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+       if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+      
+       let dx = (mouse.x || 0) - this.x;
+       let dy = (mouse.y || 0) - this.y;
+       let distance = Math.sqrt(dx*dx + dy*dy);
+      
+       if (mouse.x && distance < mouse.radius + this.size) {
+         const forceDirectionX = dx / distance;
+         const forceDirectionY = dy / distance;
+         const maxDistance = mouse.radius;
+         const force = (maxDistance - distance) / maxDistance;
+         const directionX = forceDirectionX * force * 5;
+         const directionY = forceDirectionY * force * 5;
+        
+         this.x -= directionX;
+         this.y -= directionY;
+       } else {
+         this.x += this.directionX;
+         this.y += this.directionY;
+       }
+      
+       this.x += this.directionX * 0.5;
+       this.y += this.directionY * 0.5;
+       this.draw();
+     }
+   }
+
+
+   const initParticles = () => {
+     particlesArray = [];
+     let numberOfParticles = (window.innerHeight * window.innerWidth) / 12000;
+     for (let i = 0; i < numberOfParticles; i++) {
+       let size = Math.random() * 2 + 0.5;
+       let x = (Math.random() * ((window.innerWidth - size * 2) - (size * 2)) + size * 2);
+       let y = (Math.random() * ((window.innerHeight - size * 2) - (size * 2)) + size * 2);
+       let directionX = (Math.random() * 1) - 0.5;
+       let directionY = (Math.random() * 1) - 0.5;
+       let color = 'rgba(255, 255, 255, 0.8)';
+       particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+     }
+   };
+
+
+   const connectParticles = () => {
+     for (let a = 0; a < particlesArray.length; a++) {
+       for (let b = a; b < particlesArray.length; b++) {
+         let distance = ((particlesArray[a].x - particlesArray[b].x) ** 2) +
+                        ((particlesArray[a].y - particlesArray[b].y) ** 2);
+         if (distance < (canvas.width / 10) * (canvas.height / 10)) {
+           let opacityValue = 1 - (distance / 15000);
+           ctx.strokeStyle = `rgba(255, 255, 255, ${opacityValue * 0.6})`;
+           ctx.lineWidth = 1.5;
+           ctx.beginPath();
+           ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+           ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+           ctx.stroke();
+         }
+       }
+     }
+   };
+
+
+   const animateParticles = () => {
+     animationFrameId = requestAnimationFrame(animateParticles);
+     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+     for (let i = 0; i < particlesArray.length; i++) {
+       particlesArray[i].update();
+     }
+     connectParticles();
+   };
+
+
+   const resizeCanvas = () => {
+     canvas.width = window.innerWidth;
+     canvas.height = window.innerHeight;
+     initParticles();
+   };
+
+
+   resizeCanvas();
+   animateParticles();
+   window.addEventListener('resize', resizeCanvas);
+
+
+   return () => {
+     window.removeEventListener('resize', resizeCanvas);
+     window.removeEventListener('mousemove', handleMouseMove);
+     window.removeEventListener('mouseout', handleMouseOut);
+     cancelAnimationFrame(animationFrameId);
+   };
+ }, []);
+
+
+ // Audio Handlers
+ const togglePlay = () => {
+   if (!audioRef.current) return;
+  
+   if (audioRef.current.paused) {
+     if (audioRef.current.readyState === 0) {
+       audioRef.current.load();
+     }
+     audioRef.current.play().catch(e => console.warn("Playback failed:", e));
+   } else {
+     audioRef.current.pause();
+   }
+ };
+
+
+ const playTrack = (index) => {
+   setCurrentTrackIndex(index);
+   setTimeout(() => {
+     if (audioRef.current) {
+       audioRef.current.load();
+       audioRef.current.play().catch(e => console.warn("Playback failed:", e));
+     }
+   }, 100);
+ };
+
+
+ const nextTrack = () => {
+   playTrack((currentTrackIndex + 1) % tracks.length);
+ };
+
+
+ const prevTrack = () => {
+   playTrack((currentTrackIndex - 1 + tracks.length) % tracks.length);
+ };
+
+
+ const handleFileUpload = (e) => {
+   const file = e.target.files[0];
+   if (file) {
+     const url = URL.createObjectURL(file);
+     const newTrack = {
+       title: file.name.replace(/\.[^/.]+$/, ""),
+       artist: "Your Local File",
+       src: url
+     };
+     setTracks([newTrack, ...tracks]);
+     playTrack(0);
+   }
+ };
+
+
+ return (
+   <div className="min-h-screen bg-black text-white font-sans overflow-x-hidden selection:bg-white selection:text-black">
+     {/* Background Canvas */}
+     <canvas ref={canvasRef} className="fixed top-0 left-0 w-full h-full z-0 pointer-events-none" />
+
+
+     {/* Media Element */}
+     <video
+       ref={audioRef}
+       src={tracks[currentTrackIndex]?.src}
+       onEnded={nextTrack}
+       onPlay={() => setIsPlaying(true)}
+       onPause={() => setIsPlaying(false)}
+       onError={(e) => {
+         console.warn("Media source failed to load. If hosting on GitHub, ensure filenames match exactly (case-sensitive).", e);
+         setIsPlaying(false);
+       }}
+       playsInline
+       className="hidden"
+     />
+
+
+     {/* --- MAIN MENU VIEW --- */}
+     <div
+       className={`relative z-10 w-full min-h-screen flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top ${
+         activeGameUrl ? 'scale-[1.3] opacity-0 pointer-events-none' : 'scale-100 opacity-100'
+       }`}
+     >
+       <header className="w-full text-center pt-8 pb-10 border-b border-[#333]/50 mb-8 max-w-6xl">
+         <div className="flex justify-between items-center px-6 mb-6">
+           <button
+             onClick={() => setShowMusicMenu(true)}
+             className="flex items-center gap-2 px-5 py-2.5 bg-black border border-[#1a7332] text-white rounded-full text-xs font-medium uppercase tracking-widest hover:bg-[#1a7332] hover:shadow-[0_4px_15px_rgba(26,115,50,0.4)] transition-all duration-300"
+           >
+             <Music size={14} /> Music Menu
+           </button>
+          
+           <div className="relative">
+             <button
+               onClick={() => setShowUpdates(!showUpdates)}
+               className="w-11 h-11 bg-black border border-white text-white rounded-full flex justify-center items-center font-serif italic text-xl hover:bg-white hover:text-black hover:scale-110 hover:shadow-[0_4px_15px_rgba(255,255,255,0.2)] transition-all duration-300 select-none"
+             >
+               i
+             </button>
+            
+             <div
+               className={`absolute top-[55px] right-0 w-[260px] bg-[#0a0a0a] border border-white rounded-xl p-5 shadow-[0_10px_30px_rgba(0,0,0,0.9)] text-left z-50 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-right ${
+                 showUpdates ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-90 -translate-y-4 pointer-events-none'
+               }`}
+             >
+               <h3 className="mt-0 pb-2.5 border-b border-[#333] text-sm font-medium tracking-widest uppercase mb-3">System Updates</h3>
+               <ul className="pl-5 m-0 text-xs leading-[1.8] text-[#aaa] list-disc">
+                 <li><strong className="text-white">v3.4:</strong> Updated "Shining Angel" track link for better stability.</li>
+                 <li><strong className="text-white">v3.3:</strong> Optimized for GitHub Pages deployment.</li>
+                 <li><strong className="text-white">v3.1:</strong> Premium curvy UI overhaul.</li>
+               </ul>
+             </div>
+           </div>
+         </div>
+
+
+         <h1 className="m-0 text-[46px] text-white tracking-[2px] font-serif font-bold italic">Vision 3.0</h1>
+         <p className="mt-2 text-[#aaa] font-serif italic text-lg tracking-[2px]">for those who find it</p>
+       </header>
+
+
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 px-8 pb-24 w-full max-w-[1200px]">
+         {GAMES.map(game => (
+           <GameCard key={game.id} game={game} onClick={setActiveGameUrl} />
+         ))}
+       </div>
+     </div>
+
+
+     {/* --- GAME PLAYER VIEW (IFRAME) --- */}
+     <div
+       className={`fixed inset-0 bg-black z-[500] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+         activeGameUrl ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.95] pointer-events-none'
+       }`}
+     >
+       {activeGameUrl && (
+         <iframe
+           src={activeGameUrl}
+           className="w-full h-full border-none"
+           title="Game Player"
+         />
+       )}
+
+
+       {/* In-Game Controls Overlay */}
+       <div
+         className="fixed top-4 left-4 z-[1000] opacity-30 hover:opacity-100 transition-opacity duration-300"
+         onMouseEnter={() => setIsGameMenuExpanded(true)}
+         onMouseLeave={() => setIsGameMenuExpanded(false)}
+       >
+         <button className="flex items-center gap-2 px-5 py-2.5 bg-black text-white border border-white rounded-full text-xs font-medium uppercase tracking-widest hover:bg-white hover:text-black transition-all shadow-lg">
+           <Menu size={14} /> Options
+         </button>
+        
+         <div className={`flex flex-col gap-2.5 mt-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top ${isGameMenuExpanded ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-2 scale-95 pointer-events-none'}`}>
+           <button
+             onClick={() => {
+               setActiveGameUrl(null);
+               setIsGameMenuExpanded(false);
+             }}
+             className="px-5 py-2.5 bg-black text-white border border-white rounded-full text-xs font-medium uppercase tracking-widest hover:bg-white hover:text-black transition-all shadow-lg text-center w-full"
+           >
+             Exit Game
+           </button>
+           <button
+             onClick={() => setShowMusicMenu(true)}
+             className="px-5 py-2.5 bg-black text-white border border-[#1a7332] rounded-full text-xs font-medium uppercase tracking-widest hover:bg-[#1a7332] hover:text-white transition-all shadow-lg text-center w-full"
+           >
+             Music Menu
+           </button>
+         </div>
+       </div>
+     </div>
+
+
+     {/* --- MUSIC PLAYER MODAL --- */}
+     {showMusicMenu && (
+       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[2000] flex items-center justify-center animate-in fade-in duration-200">
+         <div className="w-[320px] bg-[#0a0a0a] border border-white rounded-xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.9)] animate-in zoom-in-95 duration-300">
+           <div className="flex justify-between items-center border-b border-[#333] pb-4 mb-4">
+             <h3 className="m-0 text-base font-medium tracking-widest uppercase flex items-center gap-2">
+               <Music size={16} /> Player
+             </h3>
+             <div className="flex items-center gap-4">
+               <label className="cursor-pointer text-[#666] hover:text-[#1a7332] transition-colors" title="Load Local Track Backup">
+                 <FolderUp size={18} />
+                 <input type="file" accept="audio/*,video/mp4" className="hidden" onChange={handleFileUpload} />
+               </label>
+               <button
+                 onClick={() => setShowMusicMenu(false)}
+                 className="text-white hover:scale-125 transition-transform"
+               >
+                 <X size={20} />
+               </button>
+             </div>
+           </div>
+
+
+           <div className="text-center mb-6 mt-4">
+             <div className="text-lg font-bold font-serif tracking-[1px] mb-1 truncate px-2">
+               {tracks[currentTrackIndex].title}
+             </div>
+             <div className="text-xs text-[#888] uppercase tracking-[2px] truncate px-2">
+               {tracks[currentTrackIndex].artist}
+             </div>
+           </div>
+
+
+           <div className="flex justify-center items-center gap-5 mb-6">
+             <button onClick={prevTrack} className="text-white hover:text-neutral-400 transition-colors p-2 rounded-full hover:bg-neutral-800">
+               <SkipBack size={20} fill="currentColor" />
+             </button>
+             <button
+               onClick={togglePlay}
+               className="w-[50px] h-[50px] bg-[#1a7332] hover:bg-[#208b3c] text-white rounded-full flex items-center justify-center transition-all hover:scale-110 hover:shadow-[0_0_15px_rgba(26,115,50,0.6)]"
+             >
+               {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-1" />}
+             </button>
+             <button onClick={nextTrack} className="text-white hover:text-neutral-400 transition-colors p-2 rounded-full hover:bg-neutral-800">
+               <SkipForward size={20} fill="currentColor" />
+             </button>
+           </div>
+
+
+           <ul className="list-none p-0 m-0 max-h-[150px] overflow-y-auto border-t border-[#333] pt-4 pr-1 scrollbar-thin scrollbar-thumb-neutral-600 scrollbar-track-transparent">
+             {tracks.map((track, index) => (
+               <li
+                 key={index}
+                 onClick={() => playTrack(index)}
+                 className={`p-2.5 rounded-md cursor-pointer flex justify-between items-center transition-colors text-xs mb-1 ${
+                   index === currentTrackIndex ? 'bg-[#1a7332] text-white font-medium' : 'hover:bg-[#1a1a1a] text-[#ccc]'
+                 }`}
+               >
+                 <span className="truncate mr-2">{track.title}</span>
+                 <span className={`text-[10px] whitespace-nowrap ${index === currentTrackIndex ? 'text-[#e0e0e0]' : 'text-[#777]'}`}>
+                   {track.artist}
+                 </span>
+               </li>
+             ))}
+           </ul>
+         </div>
+       </div>
+     )}
+   </div>
+ );
+}
+
+
